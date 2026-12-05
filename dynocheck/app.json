@@ -1,0 +1,6 @@
+{
+  "name": "DynoCheck Pro",
+  "description": "Prüfstand-Analyzer für Schrittmotoren und Servos: Last und Drehmoment live per USB vom ESP32, Peak, Aufzeichnung, CSV-Export und Vergleichskurven. Läuft in Chrome auf Android (WebUSB) und Chrome/Edge am PC.",
+  "version": "1.2.0",
+  "icon": "icon-192.png"
+}

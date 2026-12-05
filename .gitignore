@@ -1,0 +1,6 @@
+build/
+dist/
+_vorher/
+__pycache__/
+*.pyc
+dyno_icon.png

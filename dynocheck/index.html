@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DynoCheck Pro</title>
+<meta name="theme-color" content="#111418">
+<meta name="description" content="Prüfstands-Analyzer für den DYNO-PRO-C3 (ESP32-C3 + HX711) über USB (WebUSB/Web Serial)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="pwa-install.css">
+<script src="pwa-install.js" defer></script>
+<style>
+  :root {
+    --bg: #121212; --panel: #1e1e1e; --line: #333; --text: #e0e0e0; --muted: #8a8a8a;
+    --green: #00ff00; --orange: #ff8c00; --cyan: #00ccff; --blue: #0077ff; --red: #ff3b3b;
+    --mono: Consolas, "Cascadia Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size: 14px; }
+  button, input { font: inherit; color: inherit; }
+
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line);
+    flex-wrap: wrap; padding-top: max(8px, env(safe-area-inset-top)); }
+  .led { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #222; background: #333; flex: none;
+    box-shadow: 0 0 0 1px #444; transition: background .2s; }
+  .led.green { background: #00ff00; box-shadow: 0 0 8px #00ff0088; }
+  .led.blue { background: #0088ff; box-shadow: 0 0 8px #0088ff88; }
+  .led.orange { background: #ffaa00; animation: blink 1s infinite; }
+  .led.red { background: #ff0000; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .title { font-size: 15px; font-weight: 700; color: #9a9a9a; letter-spacing: .5px; }
+  .status { color: var(--muted); font-size: 13px; }
+  .rate { color: #666; font-family: var(--mono); font-size: 12px; }
+  .spacer { flex: 1; }
+  header .pwa-install-box { position: relative; max-width: none; }
+  header .pwa-install-button { min-height: 44px; padding: 7px 14px; border-radius: 5px; background: #2a2f36; color: #e0e0e0;
+    border: 1px solid #555; font-size: 13px; }
+  header .pwa-install-box[data-state="ready"] .pwa-install-button { background: #1f6f3a; border-color: #2fae5c; }
+  header .pwa-install-info { display: none; }
+  header .pwa-install-help { position: absolute; right: 0; top: calc(100% + 6px); width: min(320px, 90vw); z-index: 20;
+    background: #2a2f36; border: 1px solid #555; }
+
+  .btn { min-height: 44px; padding: 7px 12px; border-radius: 5px; border: 1px solid #555; background: #333; font-weight: 600;
+    cursor: pointer; white-space: nowrap; }
+  .btn:hover:not(:disabled) { background: #444; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.start { background: #006600; border-color: #00aa00; }
+  .btn.pause { background: #883300; border-color: #ff6600; }
+  .btn.clear { background: #444400; border-color: #cccc00; color: #ffff66; }
+  .btn.auto { background: #aa6600; border-color: #ffaa00; }
+  .btn.auto.armed { background: #ffaa00; color: #111; animation: blink 1s infinite; }
+  .btn.primary { background: var(--blue); border-color: #3399ff; }
+  .btn.warn { color: #ffaa44; }
+  .btn.small { min-height: 36px; padding: 4px 10px; font-size: 12px; }
+
+  .banner { display: none; margin: 8px 14px 0; padding: 8px 12px; border-radius: 5px; background: #3a2a00;
+    border: 1px solid #aa7700; color: #ffd58a; font-size: 13px; }
+  .banner.show { display: block; }
+
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; padding: 12px 14px;
+    flex: 1; min-height: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+  .chart-panel { display: flex; flex-direction: column; min-height: 0; }
+  .chart-tools { display: flex; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line);
+    flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid #555; border-radius: 5px; overflow: hidden; }
+  .seg button { border: 0; background: #2a2a2a; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+  .seg button.on { background: #555; color: #fff; }
+  .chart-wrap { position: relative; flex: 1; min-height: 220px; }
+  canvas#chart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 0 0 6px 6px;
+    touch-action: none; }
+  .drop-hint { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: #0077ff33; border: 2px dashed #0077ff; font-weight: 700; pointer-events: none; }
+  .chart-wrap.drag .drop-hint { display: flex; }
+
+  aside { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .lbl { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .6px; text-align: center; }
+  .big { font-family: var(--mono); font-weight: 700; text-align: center; line-height: 1.05; }
+  #liveKg { font-size: clamp(44px, 6vw, 72px); color: var(--green); }
+  #liveNm { font-size: 30px; color: var(--cyan); }
+  .peaks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #peakKg, #peakNm { font-size: 30px; color: var(--orange); }
+  .hw { text-align: center; font-size: 12px; color: #777; font-family: var(--mono); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > .btn { flex: 1; }
+  .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .field input { width: 96px; background: #222; border: 1px solid #555; border-radius: 4px; padding: 5px 7px;
+    text-align: right; font-family: var(--mono); }
+  .field input.bad { border-color: var(--red); color: #ff8888; }
+  .section { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .6px; margin-top: 2px; }
+
+  #overlayList { list-style: none; margin: 0; padding: 0; background: #111; border: 1px solid #444; border-radius: 4px;
+    min-height: 36px; max-height: 150px; overflow-y: auto; }
+  #overlayList li { display: flex; align-items: center; gap: 6px; padding: 5px 7px; font-size: 12px; }
+  #overlayList li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #overlayList li .x { background: none; border: 0; color: #888; cursor: pointer; font-size: 15px; padding: 0 4px; }
+  #overlayList li .x:hover { color: #ff6666; }
+  #overlayList .empty { color: #666; justify-content: center; }
+  .sw { width: 14px; height: 3px; border-radius: 2px; flex: none; }
+
+  dialog { background: #2b2b2b; color: #fff; border: 2px solid var(--blue); border-radius: 8px; padding: 18px 20px;
+    width: min(460px, 94vw); }
+  dialog::backdrop { background: #000a; }
+  dialog h2 { margin: 0 0 6px; font-size: 18px; }
+  dialog .meta { color: #ccc; margin-bottom: 12px; font-size: 13px; }
+  dialog .meta b { color: #fff; font-family: var(--mono); }
+  dialog label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0;
+    font-weight: 600; color: #ccc; }
+  dialog input[type=text] { width: 160px; background: #111; color: #00ff00; font-family: var(--mono); font-size: 15px;
+    padding: 5px 7px; border: 1px solid #555; border-radius: 4px; text-align: right; }
+  dialog input.bad { border-color: var(--red); }
+  dialog .chk { justify-content: flex-start; font-weight: 400; font-size: 13px; }
+  dialog .hint { color: #999; font-size: 12px; margin: 4px 0 0; }
+  #svcMsg { min-height: 20px; margin: 10px 0; font-size: 13px; }
+  #svcMsg.err { color: #ff8888; } #svcMsg.ok { color: #77ff77; }
+  dialog .row { justify-content: flex-end; }
+
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: #333; border: 1px solid #555; padding: 9px 16px; border-radius: 6px; transition: .25s;
+    pointer-events: none; z-index: 10; max-width: 90vw; }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+
+  @media (max-width: 900px) {
+    body { height: auto; }
+    main { grid-template-columns: 1fr; }
+    .chart-wrap { height: 46vh; flex: none; }
+    aside { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div id="led" class="led" title="Verbindungsstatus"></div>
+  <div class="title">DYNO-CHECK PRO</div>
+  <div id="status" class="status">Nicht verbunden</div>
+  <div id="rate" class="rate"></div>
+  <div class="spacer"></div>
+  <div class="pwa-install-box" id="pwaInstallBox" data-state="preparing">
+    <button type="button" id="pwaInstallButton" class="pwa-install-button" disabled>
+      <span id="pwaInstallSpinner" class="pwa-install-spinner"></span>
+      <span id="pwaInstallText">App wird vorbereitet …</span>
+    </button>
+    <div id="pwaInstallInfo" class="pwa-install-info">Der Browser prüft die Installation.</div>
+    <div id="pwaInstallHelp" class="pwa-install-help" hidden></div>
+  </div>
+  <button id="btnConnect" class="btn primary">🔌 Verbinden</button>
+  <button id="btnDisconnect" class="btn" hidden>Trennen</button>
+  <button id="btnDemo" class="btn" title="Simulierte Messdaten ohne Hardware">Demo</button>
+</header>
+<div id="banner" class="banner"></div>
+
+<main>
+  <section class="panel chart-panel">
+    <div class="chart-tools">
+      <span class="section">ANSICHT</span>
+      <div class="seg" id="segView">
+        <button data-v="all">Alles</button><button data-v="win">Letzte 10 s</button>
+      </div>
+      <div class="seg" id="segUnit">
+        <button data-v="kg">kg</button><button data-v="Nm">Nm</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="rate" id="recInfo"></span>
+    </div>
+    <div class="chart-wrap" id="chartWrap">
+      <canvas id="chart"></canvas>
+      <div class="drop-hint">CSV / JSON hier ablegen</div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div>
+      <div class="lbl">LIVE LAST [kg]</div>
+      <div id="liveKg" class="big">0.00</div>
+    </div>
+    <div>
+      <div class="lbl">DREHMOMENT [Nm]</div>
+      <div id="liveNm" class="big">0.00</div>
+    </div>
+    <hr>
+    <div class="peaks">
+      <div><div class="lbl">PEAK [kg]</div><div id="peakKg" class="big">0.00</div></div>
+      <div><div class="lbl">PEAK [Nm]</div><div id="peakNm" class="big">0.00</div></div>
+    </div>
+    <div class="hw" id="hwPeak" title="Roh-Peak aus dem ESP (ungefiltert, enthält Störspitzen)">HW-Peak (roh): –</div>
+    <hr>
+    <div class="field"><span>Hebelarm [mm]</span><input id="inpArm" type="text" inputmode="decimal"></div>
+    <div class="field"><span>Auto-Start ab [kg]</span><input id="inpThr" type="text" inputmode="decimal"></div>
+    <hr>
+    <div class="section">MESSUNG</div>
+    <div class="row">
+      <button id="btnStart" class="btn start">▶ Start</button>
+      <button id="btnPause" class="btn pause" disabled>❚❚ Pause</button>
+    </div>
+    <button id="btnNew" class="btn clear" title="Graph, Peak und HW-Peak zurücksetzen">✨ Neue Messung</button>
+    <button id="btnAuto" class="btn auto">⚡ Auto-Start</button>
+    <div class="section">DATEI</div>
+    <div class="row">
+      <button id="btnCsv" class="btn">💾 CSV</button>
+      <button id="btnPng" class="btn">🖼 PNG</button>
+      <button id="btnLoad" class="btn" title="CSV als Vergleichskurve oder JSON-Sitzung laden">📂 Laden</button>
+    </div>
+    <button id="btnJson" class="btn small" title="Messung, Vergleichskurven und Einstellungen als JSON sichern">⤓ Sitzung sichern (JSON)</button>
+    <input id="fileInput" type="file" accept=".csv,.json,text/csv,application/json" multiple hidden>
+    <div class="section">VERGLEICHS-MESSUNGEN</div>
+    <ul id="overlayList"></ul>
+    <button id="btnClearOv" class="btn small">🗑 Alle Vergleichskurven entfernen</button>
+    <div class="section">HARDWARE</div>
+    <div class="row">
+      <button id="btnTara" class="btn">HW-Tara</button>
+      <button id="btnRst" class="btn warn">HW-Peak-Reset</button>
+    </div>
+  </aside>
+</main>
+
+<dialog id="svc">
+  <h2>🔧 Service-Modus</h2>
+  <div class="meta">Seriennr. <b id="svcSn">?</b> · Modell <b id="svcModel">?</b></div>
+  <label>Hebellänge [mm] <input id="svcArm" type="text" inputmode="decimal"></label>
+  <label>Kalibrier-Faktor K <input id="svcK" type="text" inputmode="decimal"></label>
+  <label>Trigger-Schwelle [Nm] <input id="svcTrig" type="text" inputmode="decimal"></label>
+  <p class="hint">Hinweis: Die Trigger-Schwelle wird im ESP gespeichert, von der aktuellen Firmware aber nicht ausgewertet.</p>
+  <label class="chk"><input id="svcAdopt" type="checkbox" checked> Hebellänge auch in der App übernehmen</label>
+  <div id="svcMsg"></div>
+  <div class="row">
+    <button id="svcCancel" class="btn">Abbrechen &amp; Neustart</button>
+    <button id="svcSave" class="btn primary">💾 Speichern &amp; Neustart</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
