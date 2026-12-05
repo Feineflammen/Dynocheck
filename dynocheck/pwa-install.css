@@ -1,0 +1,12 @@
+.pwa-install-box { display: flex; flex-direction: column; gap: 6px; max-width: 340px; }
+.pwa-install-box[hidden] { display: none; }
+.pwa-install-button { min-height: 48px; padding: 10px 16px; border: 0; border-radius: 10px; font: inherit; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
+.pwa-install-button:disabled { cursor: default; opacity: .65; }
+.pwa-install-info { font-size: .8rem; opacity: .65; text-align: center; }
+.pwa-install-help { font-size: .9rem; line-height: 1.4; padding: 8px 10px; border-radius: 8px; background: rgba(127,127,127,.12); }
+.pwa-install-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: pwa-spin .8s linear infinite; }
+.pwa-install-spinner[hidden] { display: none; }
+@keyframes pwa-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pwa-install-spinner { animation-duration: 2.4s; } }
