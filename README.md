@@ -47,7 +47,7 @@ GPIO2, GPIO8 und GPIO9 sind Strapping-Pins des ESP32-C3. GPIO8/9 liegen über di
 Sketch: [`esp/esp.ino`](esp/esp.ino), Arduino IDE mit ESP32-Boardpaket.
 
 - Board: *ESP32C3 Dev Module*, **USB CDC On Boot: Enabled** (sonst kommt über USB nichts an)
-- Bibliotheken: *HX711* (Bogdan Necula), *LiquidCrystal I2C* (Frank de Brabander); *Preferences* ist im Boardpaket
+- Bibliotheken: siehe [Verwendete Bibliotheken](#verwendete-bibliotheken)
 - Baudrate 115200
 
 ### Bedienung am Gerät
@@ -106,6 +106,21 @@ Als Windows-EXE bauen: `pyinstaller DynoCheck_Pro.spec`. Das Icon erzeugt `icon 
 4. Gehäuse aufs Profil schieben.
 5. Deckel mit Taster aufdrücken.
 
+## Verwendete Bibliotheken
+
+Nicht im Repo enthalten, werden beim Bauen selbst installiert.
+
+| Bibliothek | Version | Lizenz | Wofür |
+|------------|---------|--------|-------|
+| [HX711](https://github.com/RobTillaart/HX711) von Rob Tillaart | 0.6.6 | MIT | Firmware: Wägezelle auslesen |
+| [LiquidCrystal_I2C](https://github.com/markub3327/LiquidCrystal_I2C) von Martin Kubovčík (basiert auf Frank de Brabander) | | MIT | Firmware: LCD über I2C |
+| Arduino-Core für ESP32 (Wire, Preferences) | | LGPL-2.1 | Firmware |
+| [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) | | GPL-3.0 | PC-Programm: Oberfläche |
+| [pyqtgraph](https://github.com/pyqtgraph/pyqtgraph) | | MIT | PC-Programm: Diagramm |
+| [pySerial](https://github.com/pyserial/pyserial) | | BSD-3-Clause | PC-Programm: USB-Seriell |
+
+Die Web-App kommt ohne fremde Bibliotheken aus.
+
 ## Lizenz
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE) – passt zu PyQt6, das selbst unter GPL-3.0 steht.
