@@ -2,6 +2,9 @@
 
 Kleiner Drehmoment-Prüfstand für Schrittmotoren und Servos. Eine Wägezelle sitzt auf einem 2020-Aluprofil, ein ESP32-C3 liest sie über einen HX711 aus und zeigt Last und Peak auf einem 16×2-LCD. Über USB gehen die Werte live an eine Web-App oder ein PC-Programm, die daraus mit dem Hebelarm das Drehmoment berechnen, aufzeichnen und als CSV exportieren.
 
+> [!IMPORTANT]
+> **Komplett mit KI erstellt.** Firmware, Web-App, PC-Programm, das Gehäuse (Konstruktion und STL-Dateien) und diese README wurden vollständig von KI geschrieben bzw. konstruiert. Von mir stammen die Anforderungen, der Aufbau, das Testen und die Nacharbeit. Bitte entsprechend kritisch prüfen, bevor du etwas übernimmst.
+
 ![DynoCheck im Gehäuse](bilder/geraet.jpg)
 
 <img src="bilder/app.jpg" alt="Web-App DynoCheck Pro mit Kraftkurve" width="300">
@@ -87,6 +90,9 @@ Als Windows-EXE bauen: `pyinstaller DynoCheck_Pro.spec`. Das Icon erzeugt `icon 
 ## Gehäuse
 
 [`1_Gehaeuse_V5.stl`](1_Gehaeuse_V5.stl) und [`2_Deckel_V5.stl`](2_Deckel_V5.stl) – PETG, ohne Schrauben und Kleber.
+
+> [!WARNING]
+> **Passt nicht auf Anhieb.** Das Gehäuse wurde von KI konstruiert und nicht vorab probegedruckt. Bei mir musste nach dem Druck an einigen Stellen nachgearbeitet werden (Material wegnehmen), bis Platinen, Deckel und Profil gepasst haben. Feile, Cutter oder Schleifpapier bereitlegen. Toleranzen hängen außerdem von Drucker, Material und Profil ab.
 
 ![Querschnitte des Gehäuses](bilder/gehaeuse-querschnitt.png)
 
